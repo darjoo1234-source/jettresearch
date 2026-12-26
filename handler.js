@@ -157,6 +157,91 @@ const ROUTES = {
     exampleOutput: { ok: true, chain: "base", number: 40000000, txCount: 120 },
     handler: chainBlock,
   },
+
+  "/v1/chain/chain-id": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["chain-id","network-info","onchain-data"],
+    description: "Jett Research chain ID: live eth_chainId and net_version for Base, Ethereum, Polygon, Arbitrum or Optimism. Read-only.",
+    input: { chain: "string — base (default), ethereum, polygon, arbitrum, optimism" },
+    exampleInput: { chain: "base" }, exampleOutput: { ok:true, chain:"base", chainId:8453, networkVersion:"8453" }, handler: chainIdInfo,
+  },
+  "/v1/chain/logs": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["event-logs","eth-getlogs","onchain-data"],
+    description: "Jett Research event logs: recent eth_getLogs by contract address and/or topic0 over a bounded block window (default 1000, max 5000, max 100 logs). Read-only.",
+    input: { address:"string — optional contract address", topic0:"string — optional 0x 32-byte event topic", blocks:"number — lookback blocks, default 1000, max 5000", chain:"string — base (default), ethereum, polygon, arbitrum, optimism" },
+    exampleInput: { address:ASSET, blocks:"1000", chain:"base" }, exampleOutput:{ok:true,chain:"base",count:1,logs:[]}, handler: chainLogs,
+  },
+  "/v1/chain/allowance": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["erc20-allowance","token-allowance","approval-check"],
+    description: "Jett Research ERC-20 allowance: check how much a spender may spend from an owner for any token, with decimals applied and unlimited flag. Read-only.",
+    input:{owner:"string — owner 0x address",spender:"string — spender 0x address",token:"string — ERC-20 contract",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{owner:"0x23F3300C054327b403522e2B786EC399013555BA",spender:"0x0000000000000000000000000000000000000000",token:ASSET,chain:"base"},exampleOutput:{ok:true,chain:"base",allowanceRaw:"0",allowance:"0",unlimited:false},handler:chainAllowance,
+  },
+  "/v1/chain/nft-info": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["nft-info","erc721","erc1155","token-uri","nft-owner"],
+    description: "Jett Research NFT info: ERC-721/1155 detection, collection name/symbol/total supply, plus owner and tokenURI for a tokenId and balance for an address when supplied. Read-only.",
+    input:{contract:"string — NFT contract address",tokenId:"string — optional token id",address:"string — optional holder address for balance",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{contract:"0x0000000000000000000000000000000000000000",tokenId:"1",chain:"ethereum"},exampleOutput:{ok:true,chain:"ethereum",isErc721:true,owner:null,tokenUri:null},handler:chainNftInfo,
+  },
+  "/v1/chain/storage": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["storage-read","eth-getstorageat","contract-storage"],
+    description: "Jett Research contract storage read: eth_getStorageAt for any contract and slot (decimal or 0x), decoded as uint256/address/bool when possible. Read-only.",
+    input:{address:"string — contract address",slot:"string — storage slot decimal or 0x hex",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{address:ASSET,slot:"0",chain:"base"},exampleOutput:{ok:true,chain:"base",slot:"0",value:"0x0000000000000000000000000000000000000000000000000000000000000000"},handler:chainStorage,
+  },
+  "/v1/chain/fee-history": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["fee-history","eip1559","base-fee","gas-history"],
+    description: "Jett Research EIP-1559 fee history: base fees, gas-used ratios and reward percentiles (10/50/90) for recent blocks. Read-only.",
+    input:{blocks:"number — blocks, default 10, max 100",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{blocks:"10",chain:"base"},exampleOutput:{ok:true,chain:"base",oldestBlock:40000000,baseFeePerGasWei:[]},handler:chainFeeHistory,
+  },
+  "/v1/chain/block-txs": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["block-transactions","block-txs","onchain-data"],
+    description: "Jett Research block transactions: transaction hashes in a block by number, hash or latest (capped at 500 hashes). Read-only.",
+    input:{block:"string — block number, 0x hash, or latest",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{block:"latest",chain:"base"},exampleOutput:{ok:true,chain:"base",txCount:120,transactions:[]},handler:chainBlockTxs,
+  },
+  "/v1/chain/contract-code": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["contract-code","bytecode","is-contract","code-hash"],
+    description: "Jett Research contract code: whether an address is a contract, bytecode size and keccak256 code hash (bytecode itself not returned). Read-only.",
+    input:{address:"string — 0x address",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{address:ASSET,chain:"base"},exampleOutput:{ok:true,chain:"base",isContract:true,codeSizeBytes:1000,codeHash:"0x00"},handler:chainContractCode,
+  },
+  "/v1/chain/multicall-read": {
+    methods: ["GET","POST"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["multicall-read","batch-eth-call","contract-read"],
+    description: "Jett Research batch contract read: up to 10 read-only eth_call requests in one paid call, each result decoded best-effort. Never sends a transaction.",
+    input:{calls:"array/string — JSON array of {to,data}, max 10",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{calls:[{to:ASSET,data:"0x313ce567"}],chain:"base"},exampleOutput:{ok:true,chain:"base",count:1,results:[]},handler:chainMulticallRead,
+  },
+  "/v1/chain/simulate-call": {
+    methods: ["GET","POST"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["simulate-call","eth-call","revert-check","transaction-simulation"],
+    description: "Jett Research call simulation: simulate a would-be contract call with from/to/value/data via eth_call and report success or revert error. Nothing is signed or sent.",
+    input:{to:"string — destination contract",from:"string — optional sender",value:"string — optional wei amount",data:"string — optional 0x calldata",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{to:ASSET,data:"0x313ce567",chain:"base"},exampleOutput:{ok:true,chain:"base",success:true,result:"0x06"},handler:chainSimulateCall,
+  },
+  "/v1/chain/access-list": {
+    methods: ["GET","POST"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["access-list","eip2930","gas-optimization"],
+    description: "Jett Research access list: eth_createAccessList for a would-be transaction, returning accessed addresses/storage keys and gas used. Simulation only.",
+    input:{to:"string — destination",from:"string — optional sender",value:"string — optional wei amount",data:"string — optional 0x calldata",chain:"string — base (default), ethereum, polygon, arbitrum, optimism"},
+    exampleInput:{to:ASSET,data:"0x313ce567",chain:"base"},exampleOutput:{ok:true,chain:"base",gasUsed:"30000",accessList:[]},handler:chainAccessList,
+  },
+  "/v1/chain/ens-text": {
+    methods: ["GET"], priceAtomic: "10000", priceUsd: 0.01,
+    tags: ["ens-text","ens-records","ethereum-identity"],
+    description: "Jett Research ENS text record: read a text record (avatar, url, com.twitter, description, etc.) for an ENS name on Ethereum mainnet. Read-only.",
+    input:{name:"string — ENS name like vitalik.eth",key:"string — text record key, default avatar"},
+    exampleInput:{name:"vitalik.eth",key:"avatar"},exampleOutput:{ok:true,name:"vitalik.eth",key:"avatar",value:null,found:false},handler:chainEnsText,
+  },
   "/v1/price": {
     methods: ["GET"], priceAtomic: "1000", priceUsd: 0.001,
     tags: ["crypto-price", "token-price", "market-data"],
@@ -597,11 +682,11 @@ function landingHtml(origin){
   const ld=JSON.stringify({"@context":"https://schema.org","@type":"WebAPI","name":"Jett Research API","url":origin+"/","documentation":origin+"/docs","provider":{"@type":"Organization","name":"Jett Research"},"offers":{"@type":"Offer","price":"0.001","priceCurrency":"USD","description":"Per-call x402 payment in USDC on Base; $0.001-$0.01 depending on tool"}});
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jett Research API — 24 paid tools for AI agents, $0.001/call via x402</title>
+<title>Jett Research API — 36 paid tools for AI agents, $0.001/call via x402</title>
 <meta name="description" content="Jett Research API: 24 utility and data tools for AI agents — JSON repair, text cleanup, markdown extraction, on-chain data, crypto price, weather, FX, DNS, hash, address parse and x402 catalogue search. $0.001-$0.01 per call in USDC on Base via x402. No account or API key. Failed calls are not charged.">
 <meta name="mcpmails-verify" content="jett-research-api">
 <link rel="canonical" href="${escHtml(origin)}/">
-<meta property="og:title" content="Jett Research API"><meta property="og:description" content="24 paid utility/data tools for AI agents. $0.001-$0.01/call in USDC on Base via x402. MCP + HTTP. Failed calls not charged."><meta property="og:type" content="website"><meta property="og:url" content="${escHtml(origin)}/">
+<meta property="og:title" content="Jett Research API"><meta property="og:description" content="36 paid utility/data tools for AI agents. $0.001-$0.01/call in USDC on Base via x402. MCP + HTTP. Failed calls not charged."><meta property="og:type" content="website"><meta property="og:url" content="${escHtml(origin)}/">
 <script type="application/ld+json">${ld}</script>
 <style>
 :root{color-scheme:dark;--bg:#070812;--panel:#111126;--panel2:#171733;--text:#f4f4fb;--muted:#b9bad0;--accent:#8b7cff;--accent2:#2dd4bf;--line:#2a2a4d}
@@ -633,9 +718,9 @@ table{width:100%;border-collapse:collapse;background:rgba(17,17,38,.88);border:1
 
 <section class="hero">
 <span class="eyebrow">x402 · USDC on Base · No account, no API key</span>
-<h1>24 useful tools for AI agents. <em>From $0.001 a call, blockchain tx tools $0.01.</em></h1>
+<h1>36 useful tools for AI agents. <em>From $0.001 a call, blockchain tx tools $0.01.</em></h1>
 <p class="lede">JSON repair, text cleanup, HTML/URL-to-Markdown, on-chain data, crypto prices, weather, FX, DNS, hashing, address parsing and live x402 catalogue search — over plain HTTP or MCP. Your agent pays per call with x402; there is no signup, subscription or API key to manage.</p>
-<div class="cta"><a class="btn primary" href="#tools">Browse the 24 tools</a><a class="btn" href="/openapi.json">OpenAPI spec</a><a class="btn" href="#mcp">Connect via MCP</a></div>
+<div class="cta"><a class="btn primary" href="#tools">Browse the 36 tools</a><a class="btn" href="/openapi.json">OpenAPI spec</a><a class="btn" href="#mcp">Connect via MCP</a></div>
 <div class="stats">
 <div class="stat"><b>24</b><span>paid tools, HTTP + MCP</span></div>
 <div class="stat"><b>$0.001–$0.002</b><span>per call, exact price in the 402 challenge</span></div>
@@ -789,7 +874,7 @@ async function handleMcp(request, origin){
       protocolVersion: params.protocolVersion||"2025-06-18",
       capabilities:{ tools:{ listChanged:false } },
       serverInfo:{ name:"jett-research-api", title:"Jett Research API", version:"2.0.0" },
-      instructions:"24 paid utility/data tools, $0.001-$0.01 USDC on Base via x402 exact. Call a tool without payment to get PaymentRequired in structuredContent, then retry tools/call with params._meta['x402/payment'] (or PAYMENT-SIGNATURE header). Failed calls are not charged.",
+      instructions:"36 paid utility/data tools, $0.001-$0.01 USDC on Base via x402 exact. Call a tool without payment to get PaymentRequired in structuredContent, then retry tools/call with params._meta['x402/payment'] (or PAYMENT-SIGNATURE header). Failed calls are not charged.",
     });
   }
   if(method==="notifications/initialized"||method==="notifications/cancelled"){
@@ -1257,6 +1342,24 @@ async function chainBlock(input) {
     gasLimit: block.gasLimit ? BigInt(block.gasLimit).toString() : null,
     baseFeePerGasWei: block.baseFeePerGas ? BigInt(block.baseFeePerGas).toString() : null };
 }
+
+function padAddress(a){return a.slice(2).toLowerCase().padStart(64,"0");}
+function padUint(v){return BigInt(v).toString(16).padStart(64,"0");}
+async function optionalCall(chain,to,data){try{return await rpc(chain,"eth_call",[{to,data},"latest"]);}catch{return null;}}
+async function chainIdInfo(input){const chain=chainOf(input);const [idHex,net]=await Promise.all([rpc(chain,"eth_chainId",[]),rpc(chain,"net_version",[]).catch(()=>null)]);return{ok:true,chain:chain.name,chainId:hexNum(idHex),expectedChainId:chain.chainId,networkVersion:net,symbol:chain.symbol};}
+async function chainLogs(input){const chain=chainOf(input);let blocks=parseInt(input.blocks||"1000",10);if(!Number.isFinite(blocks)||blocks<1)blocks=1000;blocks=Math.min(blocks,5000);const latest=hexNum(await rpc(chain,"eth_blockNumber",[]));const filter={fromBlock:"0x"+Math.max(0,latest-blocks+1).toString(16),toBlock:"latest"};if(input.address)filter.address=requireAddress(input.address,"address");if(input.topic0){const t=String(input.topic0);if(!/^0x[0-9a-fA-F]{64}$/.test(t))throw new Error("topic0 must be 0x 32-byte hex");filter.topics=[t];}let logs;try{logs=await rpc(chain,"eth_getLogs",[filter]);}catch{filter.fromBlock="0x"+Math.max(0,latest-499).toString(16);blocks=500;logs=await rpc(chain,"eth_getLogs",[filter]);}const out=(logs||[]).slice(-100).map(l=>({address:l.address,topics:l.topics,data:l.data,blockNumber:hexNum(l.blockNumber),txHash:l.transactionHash,logIndex:hexNum(l.logIndex),removed:!!l.removed}));return{ok:true,chain:chain.name,chainId:chain.chainId,fromBlock:latest-blocks+1,toBlock:latest,count:out.length,totalFound:(logs||[]).length,logs:out};}
+async function chainAllowance(input){const chain=chainOf(input),owner=requireAddress(input.owner,"owner"),spender=requireAddress(input.spender,"spender"),token=requireAddress(input.token,"token");const [rawHex,decHex]=await Promise.all([rpc(chain,"eth_call",[{to:token,data:"0xdd62ed3e"+padAddress(owner)+padAddress(spender)},"latest"]),optionalCall(chain,token,"0x313ce567")]);const raw=BigInt(rawHex||"0x0");let decimals=decHex?Number(BigInt(decHex)):18;if(!(decimals>=0&&decimals<=36))decimals=18;return{ok:true,chain:chain.name,chainId:chain.chainId,owner,spender,token,allowanceRaw:raw.toString(),decimals,allowance:formatUnits(raw,decimals),unlimited:raw>=(1n<<255n)};}
+async function chainNftInfo(input){const chain=chainOf(input),contract=requireAddress(input.contract||input.address,"contract");const call=(d)=>optionalCall(chain,contract,d);const [nameHex,symbolHex,supplyHex,s721,s1155]=await Promise.all([call("0x06fdde03"),call("0x95d89b41"),call("0x18160ddd"),call("0x01ffc9a7"+"80ac58cd".padEnd(64,"0")),call("0x01ffc9a7"+"d9b67a26".padEnd(64,"0"))]);const out={ok:true,chain:chain.name,chainId:chain.chainId,contract,name:decodeCallResult(nameHex).string||decodeCallResult(nameHex).bytes32String||null,symbol:decodeCallResult(symbolHex).string||decodeCallResult(symbolHex).bytes32String||null,totalSupply:supplyHex?BigInt(supplyHex).toString():null,isErc721:decodeCallResult(s721).bool||false,isErc1155:decodeCallResult(s1155).bool||false};if(input.tokenId!==undefined&&input.tokenId!==""){if(!/^\d+$/.test(String(input.tokenId)))throw new Error("tokenId must be a decimal integer");const id=padUint(input.tokenId);const [ownerHex,uriHex]=await Promise.all([call("0x6352211e"+id),call("0xc87b56dd"+id)]);out.tokenId=String(input.tokenId);out.owner=decodeCallResult(ownerHex).address||null;out.tokenUri=decodeCallResult(uriHex).string||null;}if(input.address&&input.contract){const holder=requireAddress(input.address,"address");let bal=null;if(input.tokenId!==undefined&&input.tokenId!==""){const h=await call("0x00fdd58e"+padAddress(holder)+padUint(input.tokenId));bal=h?BigInt(h).toString():null;}if(bal===null){const h=await call("0x70a08231"+padAddress(holder));bal=h?BigInt(h).toString():null;}out.holder=holder;out.balance=bal;}return out;}
+async function chainStorage(input){const chain=chainOf(input),address=requireAddress(input.address,"address");const slotRaw=String(input.slot??"0").trim();let slot;try{slot=BigInt(slotRaw);}catch{throw new Error("slot must be decimal or 0x hex");}if(slot<0n)throw new Error("slot must be non-negative");const value=await rpc(chain,"eth_getStorageAt",[address,"0x"+slot.toString(16),"latest"]);return{ok:true,chain:chain.name,chainId:chain.chainId,address,slot:slot.toString(),value,decoded:decodeCallResult(value)};}
+async function chainFeeHistory(input){const chain=chainOf(input);let blocks=parseInt(input.blocks||"10",10);if(!Number.isFinite(blocks)||blocks<1)blocks=10;blocks=Math.min(blocks,100);const r=await rpc(chain,"eth_feeHistory",["0x"+blocks.toString(16),"latest",[10,50,90]]);return{ok:true,chain:chain.name,chainId:chain.chainId,oldestBlock:hexNum(r.oldestBlock),baseFeePerGasWei:(r.baseFeePerGas||[]).map(x=>BigInt(x).toString()),baseFeePerGasGwei:(r.baseFeePerGas||[]).map(x=>formatUnits(BigInt(x),9)),gasUsedRatio:r.gasUsedRatio||[],rewardPercentiles:[10,50,90],rewardsWei:(r.reward||[]).map(row=>row.map(x=>BigInt(x).toString()))};}
+async function chainBlockTxs(input){const chain=chainOf(input),q=String(input.block??"latest").trim();let block;if(/^0x[0-9a-fA-F]{64}$/.test(q))block=await rpc(chain,"eth_getBlockByHash",[q,false]);else if(["latest","pending","earliest"].includes(q))block=await rpc(chain,"eth_getBlockByNumber",[q,false]);else if(/^\d+$/.test(q))block=await rpc(chain,"eth_getBlockByNumber",["0x"+BigInt(q).toString(16),false]);else throw new Error("block must be a number, 0x block hash, or latest");if(!block)return{ok:true,chain:chain.name,chainId:chain.chainId,found:false,block:q};const txs=block.transactions||[];return{ok:true,chain:chain.name,chainId:chain.chainId,found:true,number:hexNum(block.number),hash:block.hash,txCount:txs.length,transactions:txs.slice(0,500),truncated:txs.length>500};}
+async function chainContractCode(input){const chain=chainOf(input),address=requireAddress(input.address,"address");const code=await rpc(chain,"eth_getCode",[address,"latest"]);const bytes=code&&code!=="0x"?Uint8Array.from(code.slice(2).match(/../g).map(h=>parseInt(h,16))):new Uint8Array();return{ok:true,chain:chain.name,chainId:chain.chainId,address,isContract:bytes.length>0,codeSizeBytes:bytes.length,codeHash:bytes.length?"0x"+bytesToHex(keccak256(bytes)):null};}
+async function chainMulticallRead(input){const chain=chainOf(input);let calls=input.calls;if(typeof calls==="string"){try{calls=JSON.parse(calls);}catch{throw new Error("calls must be a JSON array of {to,data}");}}if(!Array.isArray(calls)||calls.length<1||calls.length>10)throw new Error("calls must be an array of 1-10 {to,data}");const results=[];for(const c of calls){const to=requireAddress(c.to||c.contract,"to"),data=requireCalldata(c.data||c.calldata,true);try{const result=await rpc(chain,"eth_call",[{to,data},"latest"]);results.push({to,selector:data.slice(0,10),success:true,result,decoded:decodeCallResult(result)});}catch(e){results.push({to,selector:data.slice(0,10),success:false,error:String(e.message||e)});}}return{ok:true,chain:chain.name,chainId:chain.chainId,count:results.length,results};}
+function callObject(input){const call={to:requireAddress(input.to||input.contract,"to")};if(input.from)call.from=requireAddress(input.from,"from");const v=parseWei(input.value);if(v)call.value=v;const d=requireCalldata(input.data||input.calldata,false);if(d)call.data=d;return call;}
+async function chainSimulateCall(input){const chain=chainOf(input),call=callObject(input);try{const result=await rpc(chain,"eth_call",[call,"latest"]);return{ok:true,chain:chain.name,chainId:chain.chainId,to:call.to,from:call.from||null,success:true,result,decoded:decodeCallResult(result),note:"Simulation only (eth_call); nothing was signed or sent."};}catch(e){return{ok:true,chain:chain.name,chainId:chain.chainId,to:call.to,from:call.from||null,success:false,error:String(e.message||e),note:"Simulation only (eth_call); nothing was signed or sent."};}}
+async function chainAccessList(input){const chain=chainOf(input),call=callObject(input);const r=await rpc(chain,"eth_createAccessList",[call,"latest"]);return{ok:true,chain:chain.name,chainId:chain.chainId,to:call.to,from:call.from||null,gasUsed:r.gasUsed?BigInt(r.gasUsed).toString():null,accessList:r.accessList||[],error:r.error||null,note:"Simulation only; nothing was signed or sent."};}
+async function chainEnsText(input){const eth={name:"ethereum",...CHAINS.ethereum};const name=String(input.name||"").trim().toLowerCase(),key=String(input.key||"avatar").trim();if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name))throw new Error("name must be an ENS name like vitalik.eth");if(!/^[A-Za-z0-9._-]{1,64}$/.test(key))throw new Error("key must be a text record key");const node=namehash(name);const REGISTRY="0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e";const rHex=await rpc(eth,"eth_call",[{to:REGISTRY,data:"0x0178b8bf"+node.slice(2)},"latest"]);const resolver=decodeCallResult(rHex).address;if(!resolver||/^0x0+$/.test(resolver))return{ok:true,name,key,value:null,found:false,resolver:null};const keyBytes=new TextEncoder().encode(key);const keyHex=bytesToHex(keyBytes);const paddedKey=keyHex.padEnd(Math.ceil(keyHex.length/64)*64,"0");const data="0x59d1d43c"+node.slice(2)+padUint(64)+padUint(keyBytes.length)+paddedKey;const vHex=await optionalCall(eth,resolver,data);const value=decodeCallResult(vHex).string||null;return{ok:true,name,key,value,found:!!value,resolver};}
+
 
 const COIN_IDS = {
   BTC: "bitcoin", ETH: "ethereum", SOL: "solana", USDC: "usd-coin", USDT: "tether",
